@@ -38,4 +38,4 @@ real files or directories at the target path.
 - **efficient-codex** — orchestrate bounded work across Codex Sol and Terra workers while keeping integration and final judgment with the coordinator.
 - **fewer-and-faster** — measure counts and durations, reduce work (fewer), speed up remaining operations (faster), and repeat when performance slips.
 - **product-description** — build and verify a feature-by-feature description of a software product from its code and tests.
-- **ui-polish** — refine web UI motion, depth, and interaction states for a hand-crafted feel.
+- **ui-audit** — design engineering concepts covering typography, color, layout, motion, transition selection, and UI craft details.
