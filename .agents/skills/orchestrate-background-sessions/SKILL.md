@@ -1,6 +1,7 @@
 ---
 name: orchestrate-background-sessions
-description: "Run a multi-step task as a coordinator that starts one background Claude Code session (`claude --bg`) for each unit of work, in place of subagents. Use when the user asks for an orchestrating session, a coordinator, or background sessions/threads for a plan with several steps, issues, or pull requests."
+description: "Run a multi-step task as a coordinator that starts one background Claude Code session (`claude --bg`) for each unit of work, in place of subagents. Use when the user asks for an orchestrating session, a coordinator, or background sessions/threads for a plan with several steps, issues, or pull requests. Not for single-step tasks or work better handled by ordinary subagents."
+compatibility: Designed for Claude Code (requires claude --bg, git worktrees, ListAgents, and SendMessage).
 ---
 
 # Orchestrate background sessions

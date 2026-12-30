@@ -1,6 +1,6 @@
 ---
 name: ui-audit
-description: Design engineering concepts covering typography, color, layout, motion, transitions, sound, and data details that make interfaces feel right. Use when building or reviewing UI components, choosing UI transitions or micro-interactions, tuning motion tokens and timing, hover and press states, borders, shadows, border radius, icons, numbers, charts, animations, or when the user asks for polish, craft, taste, or to make something "feel better".
+description: Design engineering concepts covering typography, color, layout, motion, transitions, and data details that make interfaces feel right. Use when building or reviewing UI components, choosing UI transitions or micro-interactions, tuning motion tokens and timing, hover and press states, nested border radius, image outlines, surface noise, optical alignment, tabular numbers, icons, charts, or when the user asks for polish, craft, taste, or to make something "feel better".
 ---
 
 # UI Audit

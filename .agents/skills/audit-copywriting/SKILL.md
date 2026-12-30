@@ -1,6 +1,6 @@
 ---
 name: audit-copywriting
-description: "Audit and rewrite in-product UI copy (button and menu labels, dialog and confirmation text, error and empty-state messages, inline help, onboarding, settings descriptions) for distracted users who don't read: cut words so the text that remains gets read, remove padding such as \"please\", \"thank you\", and \"are you sure?\", drop confirmations for harmless actions, and replace instructions with good defaults and self-explaining labels. Based on Joel Spolsky's \"Designing for People Who Have Better Things To Do With Their Lives\". Use when the user asks to audit, review, tighten, simplify, or cut UI copy, microcopy, dialog text, or error messages, or says an interface is too wordy. Not for marketing or landing-page copy, brand voice, docs, READMEs, or long-form writing; not for visual layout or interaction design (see ui-audit)."
+description: "Audit and rewrite in-product UI copy (buttons, menus, dialogs, confirmations, errors, empty states, inline help, onboarding, settings) for distracted users: cut words, strip padding (\"please\", \"thank you\", \"are you sure?\"), drop confirmations for harmless actions, and replace instructions with better labels or defaults. Use when the user asks to audit, review, tighten, simplify, or cut UI copy, microcopy, dialog text, or error messages, or says an interface is too wordy. Not for marketing copy, brand voice, docs, READMEs, or visual/interaction design (see ui-audit)."
 ---
 
 # Audit copywriting

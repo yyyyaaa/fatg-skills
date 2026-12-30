@@ -5,71 +5,183 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SOURCE_DIR="$REPO_ROOT/.agents/skills"
 
 shopt -s nullglob
-fail=0
-checked=0
+skill_dirs=("$SOURCE_DIR"/*/)
 
-for skill_dir in "$SOURCE_DIR"/*/; do
-  skill_dir="${skill_dir%/}"
-  skill_name="$(basename "$skill_dir")"
-  skill_md="$skill_dir/SKILL.md"
-  echo "==> $skill_name"
-  checked=$((checked+1))
-
-  if [[ ! -f "$skill_md" ]]; then
-    echo "    FAIL: SKILL.md missing"
-    fail=1
-    continue
-  fi
-
-  frontmatter="$(awk 'BEGIN{c=0} /^---$/{c++; if(c==1)next; if(c==2)exit} c==1{print}' "$skill_md")"
-  if [[ -z "$frontmatter" ]]; then
-    echo "    FAIL: no frontmatter found"
-    fail=1
-    continue
-  fi
-
-  name_field="$(printf '%s\n' "$frontmatter" | awk '/^name:/{sub(/^name:[[:space:]]*/,""); print; exit}')"
-  desc_field="$(printf '%s\n' "$frontmatter" | awk '/^description:/{sub(/^description:[[:space:]]*/,""); print; exit}')"
-
-  ok=1
-  if [[ -z "$name_field" ]]; then
-    echo "    FAIL: name missing"
-    ok=0
-  elif [[ "$name_field" != "$skill_name" ]]; then
-    echo "    FAIL: name '$name_field' != directory '$skill_name'"
-    ok=0
-  elif [[ ! "$name_field" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
-    echo "    FAIL: name '$name_field' violates rules (lowercase, hyphens, no leading/trailing/consecutive hyphens)"
-    ok=0
-  elif [[ ${#name_field} -gt 64 ]]; then
-    echo "    FAIL: name exceeds 64 chars"
-    ok=0
-  fi
-
-  if [[ -z "$desc_field" ]]; then
-    echo "    FAIL: description missing"
-    ok=0
-  elif [[ ${#desc_field} -gt 1024 ]]; then
-    echo "    FAIL: description exceeds 1024 chars (${#desc_field})"
-    ok=0
-  fi
-
-  if [[ $ok -eq 1 ]]; then
-    echo "    ok (basic checks)"
-  else
-    fail=1
-  fi
-done
-
-if [[ $checked -eq 0 ]]; then
+if [[ ${#skill_dirs[@]} -eq 0 ]]; then
   echo "no skills found in $SOURCE_DIR"
   exit 0
+fi
+
+fail=0
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "$SOURCE_DIR" <<'PY' || fail=1
+import os
+import re
+import sys
+
+source_dir = sys.argv[1]
+allowed_fields = {
+    "name",
+    "description",
+    "license",
+    "compatibility",
+    "metadata",
+    "allowed-tools",
+}
+name_re = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+link_re = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)\)")
+fence_re = re.compile(r"^\s*(```|~~~)")
+
+
+def parse_frontmatter(raw: str):
+    """Minimal YAML frontmatter parser handling quoted, folded/literal, and nested blocks."""
+    fields = {}
+    lines = raw.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip() or line.lstrip().startswith("#"):
+            i += 1
+            continue
+        m = re.match(r"^([A-Za-z0-9_-]+):(?:\s*(.*))?$", line)
+        if not m:
+            raise ValueError(f"malformed frontmatter line: {line!r}")
+        key, val = m.group(1), (m.group(2) or "").strip()
+        i += 1
+        if val in ("|", "|-", "|+", ">", ">-", ">+"):
+            block = []
+            while i < len(lines) and (lines[i].startswith((" ", "\t")) or not lines[i].strip()):
+                block.append(lines[i].lstrip())
+                i += 1
+            joiner = "\n" if val.startswith("|") else " "
+            fields[key] = joiner.join(part for part in block if part).strip()
+        elif val == "":
+            nested = {}
+            while i < len(lines) and (lines[i].startswith((" ", "\t")) or not lines[i].strip()):
+                sub = lines[i].strip()
+                if sub and not sub.startswith("#"):
+                    sm = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", sub)
+                    if not sm:
+                        raise ValueError(f"malformed nested line under {key}: {sub!r}")
+                    nested[sm.group(1)] = sm.group(2).strip().strip('"').strip("'")
+                i += 1
+            fields[key] = nested
+        else:
+            if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+                quote = val[0]
+                inner = val[1:-1]
+                if quote == '"':
+                    inner = inner.replace('\\"', '"').replace("\\\\", "\\")
+                fields[key] = inner
+            else:
+                fields[key] = val
+    return fields
+
+
+def strip_fences(text: str) -> str:
+    out, in_fence = [], False
+    for line in text.splitlines():
+        if fence_re.match(line):
+            in_fence = not in_fence
+            continue
+        if not in_fence:
+            out.append(line)
+    return "\n".join(out)
+
+
+fail = 0
+for entry in sorted(os.listdir(source_dir)):
+    skill_dir = os.path.join(source_dir, entry)
+    if not os.path.isdir(skill_dir):
+        continue
+    print(f"==> {entry}")
+    skill_md = os.path.join(skill_dir, "SKILL.md")
+    if not os.path.isfile(skill_md):
+        print("    FAIL: SKILL.md missing")
+        fail = 1
+        continue
+
+    text = open(skill_md, encoding="utf-8").read()
+    m = re.match(r"^---\n(.*?)\n---\n?(.*)$", text, re.S)
+    if not m:
+        print("    FAIL: no valid YAML frontmatter found")
+        fail = 1
+        continue
+
+    fm_raw, body = m.group(1), m.group(2)
+    ok = True
+    try:
+        fm = parse_frontmatter(fm_raw)
+    except ValueError as err:
+        print(f"    FAIL: {err}")
+        fail = 1
+        continue
+
+    unknown = sorted(set(fm.keys()) - allowed_fields)
+    if unknown:
+        print(f"    FAIL: unknown frontmatter fields: {', '.join(unknown)}")
+        ok = False
+
+    name = fm.get("name", "")
+    if not isinstance(name, str) or not name:
+        print("    FAIL: name missing")
+        ok = False
+    elif name != entry:
+        print(f"    FAIL: name '{name}' != directory '{entry}'")
+        ok = False
+    elif not name_re.match(name):
+        print(f"    FAIL: name '{name}' violates rules (lowercase, hyphens, no leading/trailing/consecutive hyphens)")
+        ok = False
+    elif len(name) > 64:
+        print(f"    FAIL: name exceeds 64 chars ({len(name)})")
+        ok = False
+
+    desc = fm.get("description", "")
+    if not isinstance(desc, str) or not desc:
+        print("    FAIL: description missing")
+        ok = False
+    elif len(desc) > 1024:
+        print(f"    FAIL: description exceeds 1024 chars ({len(desc)})")
+        ok = False
+
+    compat = fm.get("compatibility")
+    if compat is not None:
+        if not isinstance(compat, str) or not compat:
+            print("    FAIL: compatibility must be a non-empty string")
+            ok = False
+        elif len(compat) > 500:
+            print(f"    FAIL: compatibility exceeds 500 chars ({len(compat)})")
+            ok = False
+
+    line_count = len(text.splitlines())
+    if line_count > 500:
+        print(f"    WARN: SKILL.md has {line_count} lines (spec recommends <= 500)")
+
+    for target in link_re.findall(strip_fences(body)):
+        if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
+            continue
+        file_part = target.split("#", 1)[0]
+        if file_part and not os.path.exists(os.path.normpath(os.path.join(skill_dir, file_part))):
+            print(f"    FAIL: broken relative link in SKILL.md: {target}")
+            ok = False
+
+    if ok:
+        print(f"    ok ({line_count} lines, desc {len(desc)}/1024 chars)")
+    else:
+        fail = 1
+
+sys.exit(fail)
+PY
+else
+  echo "error: python3 required for validation" >&2
+  exit 1
 fi
 
 if command -v skills-ref >/dev/null 2>&1; then
   echo
   echo "==> skills-ref"
-  for skill_dir in "$SOURCE_DIR"/*/; do
+  for skill_dir in "${skill_dirs[@]}"; do
     skill_dir="${skill_dir%/}"
     if ! skills-ref validate "$skill_dir"; then
       fail=1
@@ -79,6 +191,7 @@ else
   echo
   echo "hint: install skills-ref for full spec validation"
   echo "      https://github.com/agentskills/agentskills"
+  echo "      or run via uvx: uvx --from 'git+https://github.com/agentskills/agentskills#subdirectory=skills-ref' skills-ref validate <skill-dir>"
 fi
 
 exit "$fail"

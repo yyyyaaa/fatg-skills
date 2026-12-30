@@ -1,4 +1,4 @@
-# agents-stuff
+# fatg-skills
 
 Personal collection of [Agent Skills](https://agentskills.io/specification).
 
@@ -34,8 +34,11 @@ real files or directories at the target path.
 
 ## Current skills
 
+- **audit-copywriting** — audit and cut in-product UI copy, dialogs, and error messages for distracted users.
 - **clarify** — interview the user one question at a time to resolve open decisions in a plan.
 - **efficient-codex** — orchestrate bounded work across Codex Sol and Terra workers while keeping integration and final judgment with the coordinator.
 - **fewer-and-faster** — measure counts and durations, reduce work (fewer), speed up remaining operations (faster), and repeat when performance slips.
+- **orchestrate-background-sessions** — coordinate multi-step plans across isolated background Claude Code sessions (`claude --bg`).
 - **product-description** — build and verify a feature-by-feature description of a software product from its code and tests.
+- **test-suite-audit** — prune low-signal unit tests while keeping tests that catch real regressions.
 - **ui-audit** — design engineering concepts covering typography, color, layout, motion, transition selection, and UI craft details.

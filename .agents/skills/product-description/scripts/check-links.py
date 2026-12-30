@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """Check relative links and heading anchors across a product description repo.
 
-Usage: python3 check-links.py [repo-root]   (default: current directory)
+Usage: python3 scripts/check-links.py [repo-root]   (default: current directory)
 
-Walks every .md file, extracts every `[text](target)` and `<target>`-free
-relative link, and reports targets whose file does not exist or whose
-`#anchor` does not match a heading slug in the target file. Skips http(s),
-mailto, and fenced code blocks. Exits 1 if anything is broken.
+Walks every .md file, extracts every `[text](target)` relative link, and reports
+targets whose file does not exist or whose `#anchor` does not match a heading
+slug in the target file. Skips http(s), mailto, and fenced code blocks. Exits 1
+if anything is broken.
 
 Slugs follow GitHub's rule: lowercase, strip everything except letters,
 digits, spaces, and hyphens, spaces to hyphens, duplicates get -1, -2, ...
 """
+import argparse
 import os
 import re
 import sys
 import unicodedata
 
-ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 LINK = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
@@ -57,8 +57,8 @@ def headings_of(path):
     return slugs
 
 
-def md_files():
-    for dirpath, dirnames, filenames in os.walk(ROOT):
+def md_files(root):
+    for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if not d.startswith(".") and d != "node_modules"]
         for name in filenames:
             if name.endswith(".md"):
@@ -66,7 +66,22 @@ def md_files():
 
 
 def main():
-    files = sorted(md_files())
+    parser = argparse.ArgumentParser(
+        description="Check relative markdown links and heading anchors across a product description repo."
+    )
+    parser.add_argument(
+        "repo_root",
+        nargs="?",
+        default=".",
+        help="Path to the repository root to check (default: current directory).",
+    )
+    args = parser.parse_args()
+    root = os.path.abspath(args.repo_root)
+    if not os.path.isdir(root):
+        print(f"error: directory does not exist: {root}", file=sys.stderr)
+        sys.exit(2)
+
+    files = sorted(md_files(root))
     anchors = {}
     problems = []
     checked = 0
@@ -83,7 +98,7 @@ def main():
                     dest = os.path.normpath(os.path.join(os.path.dirname(path), file_part))
                 else:
                     dest = path
-                rel = os.path.relpath(path, ROOT)
+                rel = os.path.relpath(path, root)
                 if not os.path.exists(dest):
                     problems.append(f"{rel}:{lineno}: missing file: {target}")
                     continue

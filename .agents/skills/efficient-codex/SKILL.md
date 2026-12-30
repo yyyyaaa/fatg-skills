@@ -1,6 +1,8 @@
 ---
 name: efficient-codex
 description: Use when the user invokes efficient-codex or explicitly asks a GPT-5.6 Sol xhigh coordinator to reduce cost or wall-clock time by dispatching research, coding, and testing across Sol and Terra subagents. The coordinator judges each lane's complexity, selects the worker model and reasoning level, and keeps planning, synthesis, and final acceptance. Do not activate for ordinary Codex tasks when the user has not requested delegation.
+license: See THIRD_PARTY_NOTICES.md
+compatibility: Designed for Codex with gpt-5.6-sol (xhigh, high, medium) and gpt-5.6-terra (max) subagents.
 ---
 
 # Efficient Codex
